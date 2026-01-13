@@ -5,8 +5,24 @@ import { Todo, TodoFormData, TodoStatus } from '../types/todo.types';
 export const todoService = {
   // Obtener todas las tareas
   getAll: async (): Promise<Todo[]> => {
-    const { data } = await api.get<Todo[]>('/todos');
-    return data;
+    try {
+      const { data } = await api.get<Todo[]>('/todos');
+
+      // Validar que la respuesta sea un array de tareas
+      if (!Array.isArray(data)) {
+        console.error('La API no devolvió un array:', data);
+        // Si la API devuelve { data: [...] }, extraer el array
+        if (data && typeof data === 'object' && 'data' in data) {
+          return (data as { data: Todo[] }).data;
+        }
+        return [];
+      }
+
+      return data;
+    } catch (error) {
+      console.error('Error fetching todos:', error);
+      return [];
+    }
   },
 
   // Obtener una tarea por ID
@@ -49,7 +65,7 @@ export const todoService = {
 
   // Marcar como completada
   toggleComplete: async (id: string, currentStatus: string): Promise<Todo> => {
-    const newStatus = currentStatus === TodoStatus.PENDING ? TodoStatus.COMPLETED : TodoStatus.IN_PROGRESS;
+    const newStatus = currentStatus === TodoStatus.PENDING ? TodoStatus.COMPLETED : TodoStatus.PENDING;
     return await todoService.update(id, { status: newStatus });
   },
 };

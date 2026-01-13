@@ -1,10 +1,16 @@
 import { useMemo, useState } from 'react';
-import { Todo, TodoFilters, TodoStatus } from '../types/todo.types';
+import { Todo, TodoFilters } from '../types/todo.types';
 
 export function useTodoFilters(todos: Todo[]) {
   const [filters, setFilters] = useState<TodoFilters>({});
 
   const filteredTodos = useMemo(() => {
+    // Validar que todos sea un array
+    if (!Array.isArray(todos)) {
+      console.error('useTodoFilters: todos no es un array:', todos);
+      return [];
+    }
+
     return todos.filter((todo) => {
       // Filtro por estado
       if (filters.status && todo.status !== filters.status) {
@@ -34,7 +40,7 @@ export function useTodoFilters(todos: Todo[]) {
     });
   }, [todos, filters]);
 
-  const updateFilter = (key: keyof TodoFilters, value: string | TodoStatus) => {
+  const setFilter = <K extends keyof TodoFilters>(key: K, value: TodoFilters[K]) => {
     setFilters((prev) => ({ ...prev, [key]: value }));
   };
 
@@ -45,7 +51,7 @@ export function useTodoFilters(todos: Todo[]) {
   return {
     filters,
     filteredTodos,
-    updateFilter,
+    setFilter,
     clearFilters,
   };
 }

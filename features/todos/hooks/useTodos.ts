@@ -5,7 +5,7 @@ import { Todo, TodoFormData, TodoStatus } from '../types/todo.types';
 export function useTodos() {
   const [todos, setTodos] = useState<Todo[]>([]);
   const [isLoading, setIsLoading] = useState(true);
-  const [error, setError] = useState<string | null>(null);
+  const [error, setError] = useState<Error | null>(null);
 
   // Cargar todos al montar
   useEffect(() => {
@@ -18,10 +18,12 @@ export function useTodos() {
       setIsLoading(true);
       setError(null);
       const data = await todoService.getAll();
-      setTodos(data);
+      // Asegurar que siempre sea un array
+      setTodos(Array.isArray(data) ? data : []);
     } catch (err) {
-      setError('Error al cargar las tareas');
+      setError(err instanceof Error ? err : new Error('Error al cargar las tareas'));
       console.error(err);
+      setTodos([]); // Asegurar que todos sea un array vacío en caso de error
     } finally {
       setIsLoading(false);
     }
@@ -34,8 +36,9 @@ export function useTodos() {
       setTodos((prev) => [newTodo, ...prev]);
       return newTodo;
     } catch (err) {
-      setError('Error al crear la tarea');
-      throw err;
+      const error = err instanceof Error ? err : new Error('Error al crear la tarea');
+      setError(error);
+      throw error;
     }
   };
 
@@ -48,8 +51,9 @@ export function useTodos() {
       );
       return updatedTodo;
     } catch (err) {
-      setError('Error al actualizar la tarea');
-      throw err;
+      const error = err instanceof Error ? err : new Error('Error al actualizar la tarea');
+      setError(error);
+      throw error;
     }
   };
 
@@ -59,8 +63,9 @@ export function useTodos() {
       await todoService.delete(id);
       setTodos((prev) => prev.filter((todo) => todo.id !== id));
     } catch (err) {
-      setError('Error al eliminar la tarea');
-      throw err;
+      const error = err instanceof Error ? err : new Error('Error al eliminar la tarea');
+      setError(error);
+      throw error;
     }
   };
 
@@ -74,13 +79,14 @@ export function useTodos() {
       setTodos((prev) =>
         prev.map((t) =>
           t.id === id
-            ? { ...t, status: t.status === TodoStatus.PENDING ? TodoStatus.COMPLETED : TodoStatus.IN_PROGRESS }
+            ? { ...t, status: t.status === TodoStatus.PENDING ? TodoStatus.COMPLETED : TodoStatus.PENDING }
             : t
         )
       );
     } catch (err) {
-      setError('Error al actualizar el estado');
-      throw err;
+      const error = err instanceof Error ? err : new Error('Error al actualizar el estado');
+      setError(error);
+      throw error;
     }
   };
 
